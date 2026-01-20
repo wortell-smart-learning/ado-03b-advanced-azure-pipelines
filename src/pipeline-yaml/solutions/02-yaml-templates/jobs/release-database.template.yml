@@ -1,0 +1,44 @@
+parameters:
+  - name: jobName
+    displayName: 'Name to use for the job'
+    type: string
+  - name: DatabaseServerName
+    displayName: 'Database Server to deploy to'
+    type: string
+  - name: DatabaseName
+    displayName: 'Database to deploy to'
+    type: string
+  - name: SqlUsername
+    displayName: 'SQL login for database deployment'
+    type: string
+  - name: SqlPassword
+    displayName: 'SQL Password for database deployment'
+    type: string
+  - name: Subscription
+    displayName: 'Service connection for Azure Resource Manager to use'
+    type: string
+
+jobs:
+- job: {{jobName}}
+  pool:
+    vmImage: windows-latest
+
+  steps:
+  - task: DownloadPipelineArtifact@2
+    inputs:
+      buildType: 'current'
+      artifactName: 'SQLDW'
+      targetPath: '$(Pipeline.Workspace)'
+
+  - task: SqlAzureDacpacDeployment@1
+    inputs:
+      azureSubscription: {{Subscription}}
+      AuthenticationType: 'server'
+      ServerName: {{DatabaseServerName}}
+      DatabaseName: {{DatabaseName}}
+      SqlUsername: {{SqlUsername}}
+      SqlPassword: {{SqlPassword}}
+      deployType: 'DacpacTask'
+      DeploymentAction: 'Publish'
+      DacpacFile: '$(Pipeline.Workspace)/AdventureWorksDW.dacpac'
+      IpDetectionMethod: 'AutoDetect'
